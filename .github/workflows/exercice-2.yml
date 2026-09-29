@@ -1,7 +1,7 @@
 name: Artefact
 
 on:
-    push:
+    workflow_dispatch:
 
 jobs:
     artefact:
@@ -15,8 +15,13 @@ jobs:
             
             - run: npm ci
             - run: npm run build
-            - run: test -f dist/index.js || (echo "Build introuvable !" && exit 1)
-
+            - run: |
+                if [ ! -d dist ]; then
+                    echo "::error::Le dossier dist n'existe pas"
+                    exit 1
+                fi
+            
+            - run: npm run test
             - uses: actions/upload-artifact@v7
               with:
                   name: build
@@ -24,6 +29,6 @@ jobs:
 
             - if: always()
               run: |
-                  echo "## Validation" >> $GITHUB_STEP_SUMMARY
+                  echo "## Build" >> $GITHUB_STEP_SUMMARY
                   echo "Status: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
                   echo "Commit: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
