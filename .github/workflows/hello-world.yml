@@ -21,15 +21,18 @@ jobs:
             - uses: actions/cache@v5
               with:
                     path: ~/.npm
-                    key: npm-${{ hashFiles('package-lock.json') }}
+                    # Certaines dépendances dépendant du système d'exploitation, il est nécessaire de créer un cache par OS
+                    key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
-            # Installation des dépendances
-            - run: npm install
+            # Installation des dépendances 
+            - run: npm ci
 
             # Lancement des tests
             - run: npm run test
 
-            # Statut du job et ref du commit
-            - run: |
-                  echo "Commit: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+            # Affichage des logs
+            - if: always()
+              run: |
+                  echo "## Validation" >> $GITHUB_STEP_SUMMARY
                   echo "Status: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+                  echo "Commit: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
