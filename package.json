@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "mkdir -p dist && cp src/sum.js dist/index.js"
   },
   "repository": {
     "type": "git",
