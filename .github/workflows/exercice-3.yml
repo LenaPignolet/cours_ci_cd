@@ -1,0 +1,72 @@
+name: exo3
+
+on:
+    workflow_dispatch:
+        inputs:
+            publish:
+                description: 'Choose where you want to publish the build'
+                required: true
+                default: AppTester
+                type: choice
+                options:
+                    - production
+                    - staging
+
+jobs:
+    build:
+        runs-on: ubuntu-24.04
+
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24.18.0
+            
+            - run: npm ci
+            - run: npm run build
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: application
+                  path: dist/
+    test:
+        needs: build
+        strategy:
+            fail-fast: false
+            max-parallel: 2
+
+            matrix:
+                node: [20, 22]
+                os: [ubuntu-24.04, windows-latest]
+
+        runs-on: ${{ matrix.os }}
+
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24.18.0
+            
+            - run: npm ci
+            - uses: actions/download-artifact@v7
+              with:
+                    name: application
+                    path: dist/
+            - run: npm run test
+    deploy:
+        needs: test
+        runs-on: ubuntu-24.04
+        environment:
+            name: ${{ github.event.inputs.publish }}
+        
+        steps:
+            - uses: actions/download-artifact@v7
+              with:
+                    name: application
+                    path: dist/
+            - run: |
+                echo "Deploy to ${{ vars.API_URL }}"
+                echo "Cible: ${{ github.event.inputs.publish }}"
+                echo "Commit: ${{ github.sha }}"
+            
+
+                  
