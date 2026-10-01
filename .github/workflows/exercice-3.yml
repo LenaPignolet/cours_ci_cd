@@ -3,14 +3,16 @@ name: exo3
 on:
     workflow_dispatch:
         inputs:
-            publish:
+            target:
                 description: 'Choose where you want to publish the build'
                 required: true
-                default: AppTester
                 type: choice
                 options:
                     - production
                     - staging
+
+permissions:
+    contents: read
 
 jobs:
     build:
@@ -21,6 +23,7 @@ jobs:
             - uses: actions/setup-node@v7
               with:
                   node-version: 24.18.0
+                  cache: npm
             
             - run: npm ci
             - run: npm run build
@@ -28,12 +31,12 @@ jobs:
               with:
                   name: application
                   path: dist/
+                  if-no-files-found: error
     test:
         needs: build
         strategy:
             fail-fast: false
             max-parallel: 2
-
             matrix:
                 node: [20, 22]
                 os: [ubuntu-24.04, windows-latest]
@@ -44,8 +47,8 @@ jobs:
             - uses: actions/checkout@v7
             - uses: actions/setup-node@v7
               with:
-                  node-version: 24.18.0
-            
+                  node-version: ${{ matrix.node }}
+                  cache: npm
             - run: npm ci
             - uses: actions/download-artifact@v7
               with:
@@ -56,17 +59,24 @@ jobs:
         needs: test
         runs-on: ubuntu-24.04
         environment:
-            name: ${{ github.event.inputs.publish }}
+            name: ${{ inputs.target }}
+            url: ${{ vars.API_URL }}
         
         steps:
             - uses: actions/download-artifact@v7
               with:
                     name: application
                     path: dist/
-            - run: |
-                echo "Deploy to ${{ vars.API_URL }}"
-                echo "Cible: ${{ github.event.inputs.publish }}"
-                echo "Commit: ${{ github.sha }}"
+            - name: Simulerr le déploiement
+              run: echo "Déploiement vers ${{ vars.API_URL }}"
+
+            - name: Produire le résumé 
+              shell: bash
+              run: |
+                echo "## Validation" >> $GITHUB_STEP_SUMMARY
+                echo "Environnement ${{ inputs.target }}" >> $GITHUB_STEP_SUMMARY
+                echo "Cible: ${{ vars.API_URL }}" >> $GITHUB_STEP_SUMMARY
+                echo "Commit: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
             
 
                   
