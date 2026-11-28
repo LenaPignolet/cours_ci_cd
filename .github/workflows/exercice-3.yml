@@ -1,4 +1,4 @@
-name: exo3
+name: Exercice 3 - Build, test and deploy
 
 on:
     workflow_dispatch:
@@ -67,7 +67,7 @@ jobs:
               with:
                     name: application
                     path: dist/
-            - name: Simulerr le déploiement
+            - name: Simuler le déploiement
               run: echo "Déploiement vers ${{ vars.API_URL }}"
 
             - name: Produire le résumé 
